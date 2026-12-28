@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E se...? — Jogo de perguntas</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#242039;--purple:#6947df;--paper:#fffdf6;--yellow:#ffe16b}
+body{margin:0;background:#eee9ff;color:var(--ink);font-family:Arial,Helvetica,sans-serif;min-height:100vh;background-image:radial-gradient(#d9d0f7 1px,transparent 1px);background-size:22px 22px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+button:active{transform:translateY(3px)!important;box-shadow:none!important}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ef6d98;outline-offset:4px}
+button:disabled{opacity:.35;cursor:default}
+main{width:min(100% - 32px,690px);margin:auto;padding:26px 0 32px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.logo{font-size:34px;letter-spacing:-2.5px;font-weight:1000;transform:rotate(-4deg);display:flex;align-items:center;gap:8px}
+.logo span{color:var(--purple)}
+.brandicon{width:42px;height:42px}
+.tools{display:flex;gap:9px}
+.icon{width:43px;height:43px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;display:grid;place-items:center;box-shadow:2px 3px var(--ink);position:relative}
+.icon:hover{background:#e0d6ff;transform:translateY(-2px)}
+svg{display:block}
+.badge{position:absolute;top:-8px;right:-7px;background:#ff98b7;border:1.5px solid var(--ink);border-radius:20px;font-size:10px;min-width:18px;padding:2px;font-weight:800}
+.intro{text-align:center;font-size:14px;font-weight:600;color:#71678f;margin-bottom:23px}
+.categories{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:27px}
+.chip{padding:10px 14px;border:1.5px solid #cfc5ec;border-radius:30px;background:#f8f6ff;font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px}
+.chip.active{background:var(--ink);border-color:var(--ink);color:white;box-shadow:0 3px 0 #aaa0cf}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--c)}
+.roundbar{display:flex;justify-content:space-between;align-items:center;margin:0 4px 15px;font-size:13px;font-weight:700;color:#766b96}
+#turn{color:var(--purple);max-width:63%;overflow-wrap:anywhere}
+.deck{position:relative;margin:0 7px 27px;isolation:isolate}
+.deck:before,.deck:after{content:"";position:absolute;inset:5px 1px -5px;border:2.5px solid var(--ink);border-radius:27px;z-index:-1;transform:rotate(2.4deg);background:#b8a5ff}
+.deck:after{transform:rotate(-2deg);background:var(--yellow);z-index:-2}
+.card{border:2.5px solid var(--ink);border-radius:26px;background:var(--paper);padding:25px 28px 22px;min-height:345px;box-shadow:3px 5px var(--ink);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.card.enter{animation:enter .32s ease-out}
+@keyframes enter{from{transform:translateY(12px) rotate(-2deg);opacity:.3}to{transform:none;opacity:1}}
+.cardtop,.cardbottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tag{background:var(--tag,#ffe16b);border:1.8px solid var(--ink);padding:8px 13px;border-radius:10px;font-size:11px;letter-spacing:1.4px;font-weight:900;text-transform:uppercase;transform:rotate(-2deg)}
+.heart{border:0;background:transparent;padding:5px;color:var(--ink)}
+.heart.liked svg{fill:#ff83a6}
+.questionarea{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:23px 3px 29px}
+h1{font-size:clamp(24px,4.6vw,34px);line-height:1.17;letter-spacing:-1.1px;margin:0;text-align:center;font-weight:850;text-wrap:balance;overflow-wrap:anywhere}
+#twistText{font-size:17px;line-height:1.4;background:#f0eaff;border:1.5px dashed #8a6de6;padding:13px 17px;border-radius:14px;text-align:center;margin-top:20px;color:#5135aa;font-weight:700}
+.cardbottom{border-top:1.5px dashed #ded8ce;padding-top:16px}
+.twist{border:0;background:transparent;color:var(--purple);font-size:14px;font-weight:800;display:flex;align-items:center;gap:7px;padding:6px 0}
+.twist:hover{color:#4222ab}
+.cardid{font-family:monospace;font-weight:bold;font-size:12px;letter-spacing:1px;color:#91899f}
+.actions{display:flex;gap:12px;margin-top:33px}
+.big{border:2.5px solid var(--ink);box-shadow:3px 4px var(--ink);border-radius:17px;min-height:60px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:17px;font-weight:800}
+.next{flex:1;background:var(--purple);color:white}
+.next:hover{background:#7958ec;transform:translateY(-2px)}
+.back{background:var(--paper);width:63px}
+.back:hover,.timer:hover{background:#e6dcff}
+.timer{background:var(--yellow);min-width:86px;padding:0 12px;font-size:15px;gap:6px}
+.timer.running{background:#ffadba}
+.timer.finished{animation:pulse .5s ease 3;background:#ff9eaf}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.timertrack{height:5px;border-radius:10px;background:#d9cef8;overflow:hidden;margin-top:19px}
+.timerfill{height:100%;background:var(--purple);transition:width .1s linear;border-radius:10px;width:100%}
+#timerMessage{text-align:center;font-weight:800;font-size:14px;margin-top:10px;color:#5c36cd}
+footer{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:24px;flex-wrap:wrap}
+.link{border:0;background:transparent;color:#6e638d;font-weight:700;font-size:13px;padding:5px 0;display:flex;gap:6px;align-items:center}
+.link:hover{color:var(--purple)}
+dialog{border:2.5px solid var(--ink);border-radius:24px;padding:24px;background:var(--paper);color:var(--ink);width:min(92%,460px);box-shadow:5px 6px var(--ink);max-height:85vh}
+dialog::backdrop{background:#25194777;backdrop-filter:blur(3px)}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:15px}
+.close{border:1.5px solid var(--ink);border-radius:50%;width:34px;height:34px;background:#eee9ff;font-size:22px}
+h2{font-size:23px;letter-spacing:-.8px;margin:0}
+dialog p,dialog li{font-size:15px;line-height:1.55}
+dialog ol{padding-left:21px}
+dialog li{margin-bottom:12px}
+label{display:block;font-size:14px;font-weight:800;margin:19px 0 8px}
+input,select{width:100%;border:1.5px solid #bcb2d5;border-radius:12px;background:white;padding:13px;font-size:15px}
+.save{width:100%;min-height:49px;margin-top:20px}
+.favrow{border:1.5px solid #d9cfed;padding:14px;border-radius:15px;margin-top:10px;display:flex;align-items:center;gap:10px}
+.favtext{border:0;background:transparent;text-align:left;flex:1;line-height:1.4;font-size:14px;font-weight:700;padding:0}
+.remove{border:0;background:#ffdae5;border-radius:10px;padding:8px}
+.hint{font-size:13px;color:#796d96;line-height:1.45;margin-top:8px}
+[hidden]{display:none!important}
+@media(max-width:480px){main{width:calc(100% - 28px);padding-top:18px}.logo{font-size:29px}.brandicon{width:36px;height:36px}header{margin-bottom:20px}.icon{width:39px;height:39px}.chip{font-size:12px;padding:9px 11px}.categories{gap:7px;margin-bottom:22px}.intro{font-size:13px}.card{padding:20px 18px;min-height:330px}.deck{margin-inline:5px}.big{min-height:55px;font-size:15px;gap:7px}.back{width:51px}.timer{min-width:70px;padding:0 9px;font-size:14px}.actions{gap:9px}.cardid{font-size:11px}.twist{font-size:13px}footer{gap:16px}.questionarea{padding:25px 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">
+<svg class="brandicon" viewBox="0 0 64 64" aria-hidden="true">
+<path d="M32 3 39 14 52 9 51 22 63 28 53 37 57 51 43 50 34 62 26 51 12 55 13 42 2 34 12 25 8 12 22 14Z" fill="#ffe16b" stroke="#242039" stroke-width="3" stroke-linejoin="round"/>
+<ellipse cx="25" cy="27" rx="3" ry="5" fill="#242039"/><ellipse cx="40" cy="27" rx="3" ry="5" fill="#242039"/>
+<path d="M22 37Q32 49 43 36" fill="none" stroke="#242039" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
+<div>E se<span>...?</span></div>
+</div>
+<div class="tools">
+<button class="icon" id="favorites" aria-label="Perguntas favoritas" title="Favoritas">
+<svg width="21" height="21" viewBox="0 0 24 24" fill="#ffa5bd" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21 3.5 12.5C-2 6 6-1 12 6c6-7 14 0 8.5 6.5Z"/></svg>
+<span class="badge" id="favCount" hidden>0</span>
+</button>
+<button class="icon" id="settings" title="Configurar partida" aria-label="Configurar partida">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>
+</button>
+</div>
+</header>
+<div class="intro">Perguntas improváveis. Respostas ainda mais.</div>
+<nav class="categories" id="categories" aria-label="Categorias"></nav>
+<div class="roundbar">
+<span id="turn">Rodada 01</span>
+<span id="progress"></span>
+</div>
+<div class="deck">
+<section class="card" id="card">
+<div class="cardtop">
+<span class="tag" id="tag"></span>
+<button class="heart" id="heart" aria-label="Favoritar pergunta" aria-pressed="false">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 21 3.5 12.5C-2 6 6-1 12 6c6-7 14 0 8.5 6.5Z"/></svg>
+</button>
+</div>
+<div class="questionarea" aria-live="polite">
+<h1 id="question"></h1>
+<div id="twistText" hidden></div>
+</div>
+<div class="cardbottom">
+<button class="twist" id="twist">
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m13 2 2.5 6.5L22 11l-6.5 2.5L13 20l-2.5-6.5L4 11l6.5-2.5Z"/><path d="M4 16v6M1 19h6M5 2v4M3 4h4"/></svg>
+<span id="twistLabel">Adicionar reviravolta</span>
+</button>
+<span class="cardid" id="cardid"></span>
+</div>
+</section>
+</div>
+<div class="actions">
+<button class="big back" id="back" title="Pergunta anterior" aria-label="Pergunta anterior">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+</button>
+<button class="big next" id="next">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4" transform="rotate(-10 12 12)"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="9" r="1.5"/><circle cx="16.5" cy="15" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="15" cy="7.5" r="1.5"/><circle cx="9" cy="16.5" r="1.5"/></g></svg>
+<span id="nextLabel">Próxima pergunta</span>
+</button>
+<button class="big timer" id="timer" aria-label="Iniciar ou pausar cronômetro" title="Iniciar ou pausar cronômetro">
+<svg width="19" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M9 2h6M12 2v4M18 7l2-2"/></svg>
+<span id="time">15s</span>
+</button>
+</div>
+<div class="timertrack" id="timertrack" hidden><div class="timerfill" id="timerfill"></div></div>
+<div id="timerMessage" role="status" hidden></div>
+<footer>
+<a class="link" href="/" style="text-decoration:none">← Jogar online</a>
+<button class="link" id="help">ⓘ Como jogar</button>
+<button class="link" id="restart">↻ Reiniciar</button>
+<button class="link" id="players">♧ Jogar em grupo</button>
+</footer>
+</main>
+<dialog id="modal">
+<div class="dhead"><h2 id="modalTitle"></h2><button class="close" id="close" aria-label="Fechar">×</button></div>
+<div id="modalBody"></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const categories=[
+{name:"Tudo",color:"#c0afff"},
+{name:"Imaginação",color:"#ffdc68"},
+{name:"Dilemas",color:"#ffa7bf"},
+{name:"Absurdos",color:"#91dfca"},
+{name:"Sobrevivência",color:"#ffb47c"},
+{name:"Pessoal",color:"#c6b3ff"},
+{name:"Superpoderes",color:"#98d9fa"}
+];
+const data=[
+[
+["Se você tivesse que vender uma única coisa pelo resto da vida para sobreviver, o que venderia?","Você precisa fabricar tudo sozinho, sem funcionários. Ainda escolheria a mesma coisa?"],
+["Se você fosse um deus da mitologia, seria o deus de quê?","Invente uma maldição que até você teria medo de sofrer."],
+["Se pudesse criar uma nova lei da física, qual seria?","Como alguém usaria essa lei para cometer a primeira fraude da história?"],
+["Se sua personalidade fosse uma empresa, o que ela venderia?","Qual seria o motivo mais provável da sua falência?"],
+["Invente uma profissão que ainda não existe. Quanto você cobraria pelo serviço?","Faça uma entrevista de emprego para contratar seu primeiro funcionário."],
+["Se pudesse domesticar qualquer criatura, real ou fictícia, qual escolheria?","Ela precisa morar com você e comer o equivalente a metade do seu salário."],
+["Se você fosse o vilão de uma história, qual seria sua motivação?","Agora explique por que o herói é o verdadeiro vilão."],
+["Se pudesse adicionar uma função ao corpo humano, qual seria?","Um aplicativo passa a cobrar mensalidade por ela. Quanto você pagaria?"],
+["Você precisa criar uma ilha independente. Qual é a primeira tradição que inventaria?","Todo turista precisa participar dela ao chegar."],
+["Se os sonhos pudessem ser gravados e vendidos, que tipo de filme você produziria?","Seus pais serão os primeiros espectadores."],
+["Você pode trazer um objeto de qualquer universo fictício para a realidade. Qual seria?","Ele só funciona quando ninguém está olhando."],
+["Se pudesse construir uma cidade em qualquer lugar do universo, onde seria?","Você precisa convencer mil pessoas a se mudar para lá amanhã."],
+["Se você tivesse uma loja de coisas impossíveis, quais seriam os três produtos mais vendidos?","Um cliente exige a devolução de uma lembrança que acabou de comprar."],
+["Se sua vida tivesse um menu de configurações, o que você mudaria primeiro?","Para aumentar uma característica, precisa diminuir outra na mesma proporção."],
+["Você pode criar um novo sentido humano. O que ele permitiria perceber?","Qual seria a situação mais constrangedora para usá-lo?"]
+],
+[
+["Você prefere conhecer todas as verdades do universo ou convencer qualquer pessoa de qualquer coisa?","Você nunca poderá revelar que possui essa habilidade."],
+["Aceitaria R$ 10 milhões se, a cada ano, uma pessoa aleatória da sua vida esquecesse quem você é?","A primeira pessoa a esquecer será escolhida por você."],
+["Você prefere viver mil anos seguidos ou dez vidas diferentes de cem anos, mantendo suas memórias?","Em cada nova vida, você nasce em uma época aleatória."],
+["Se pudesse eliminar uma emoção da humanidade, qual seria?","Explique uma consequência terrível dessa decisão."],
+["Você prefere ser amado por alguém que não ama ou amar alguém que nunca poderá ter?","Você precisa escolher a situação que viveria pelos próximos dez anos."],
+["Voltaria aos cinco anos com todo o conhecimento atual, mesmo correndo o risco de nunca reencontrar seus amigos?","Você não poderá usar informações sobre investimentos ou apostas."],
+["Você prefere pausar o tempo ou voltar dez segundos quantas vezes quiser?","Cada uso envelhece você em uma hora."],
+["Se pudesse descobrir a data ou a causa da sua morte, qual escolheria?","Você também descobriria a mesma informação sobre quem mais ama."],
+["Aceitaria ter sucesso em tudo se nunca mais sentisse satisfação pelas suas conquistas?","Todas as pessoas ao seu redor ficariam genuinamente felizes por você."],
+["Você prefere ser a pessoa mais inteligente ou a mais sortuda do mundo?","Ninguém acreditará no seu talento, independentemente da escolha."],
+["Você prefere viver sem música ou sem filmes e séries pelo resto da vida?","Você também perderá todas as lembranças relacionadas à sua escolha."],
+["Você aceitaria receber R$ 100 mil por mês para nunca mais sair da sua cidade?","Todas as pessoas que você ama se mudariam para outro estado."],
+["Você prefere que todos leiam sua mente por um dia ou que seu histórico de pesquisa seja exibido em público?","Você pode escolher a data, mas não pode apagar nada."],
+["Se pudesse salvar todas as suas lembranças ou todos os seus bens, o que salvaria?","As pessoas que conheceram você ainda poderiam contar sua história."],
+["Você viveria em um mundo perfeito mesmo sabendo que todas as pessoas nele são artificiais?","Elas sabem que são artificiais e pedem que você fique."]
+],
+[
+["Todos os animais agora conseguem falar. Qual espécie seria a mais insuportável?","Imite uma reclamação que esse animal faria sobre os humanos."],
+["Toda vez que você entra em algum lugar, uma música começa a tocar. Qual seria?","Ela também toca quando você tenta entrar escondido."],
+["Você precisa enfrentar cem versões suas de dez anos de idade. Qual é a estratégia?","Elas conhecem todos os seus pontos fracos."],
+["Alienígenas te deram um minuto para justificar a existência da humanidade. O que você diria?","Eles acabaram de assistir a uma compilação de vídeos vergonhosos da internet."],
+["Se os pensamentos aparecessem em legendas sobre a cabeça, qual profissão desapareceria primeiro?","Qual seria a primeira frase exibida sobre a sua cabeça agora?"],
+["Você ganha R$ 1 milhão por mês, mas cada mentira faz surgir um pato que te acompanha por 24 horas. Aceita?","Meias-verdades também contam, e os patos gritam quando você tenta se explicar."],
+["Se tivesse que substituir suas mãos por dois objetos, quais escolheria?","Você precisa preparar um jantar romântico hoje."],
+["Você virou um fantasma e só pode assombrar uma pessoa. Quem seria e o que faria?","A pessoa acha que você é um espírito protetor."],
+["Qual seria o pior animal para ter o tamanho de um cavalo?","Agora você precisa convencer alguém a ter um desses em casa."],
+["Você precisa criar uma campanha publicitária para vender água de banho de dinossauro. Qual é o slogan?","O produto custa R$ 499 por litro."],
+["Você acordou e descobriu que todos os seus móveis estão vivos. Qual deles te odeia mais?","Ele acaba de ser eleito representante dos outros móveis."],
+["Se você fosse preso por um crime completamente ridículo, qual seria a manchete do jornal?","Faça seu discurso de defesa diante do juiz."],
+["Seu cachorro ou gato ganhou acesso à internet. Qual seria a primeira pesquisa dele?","Ele também ganhou acesso ao seu cartão de crédito."],
+["Um pombo começa a te seguir e afirma ser você no futuro. Como provaria que ele está falando a verdade?","Ele só consegue responder sim ou não, bicando seu sapato."],
+["Você precisa esconder uma girafa em casa durante uma semana. Como faria?","Seu vizinho é um fiscal do zoológico."]
+],
+[
+["Você voltou ao ano de 1500 com o conhecimento atual. Como ficaria rico?","Você não fala o idioma das pessoas que encontrou."],
+["Você tem R$ 1 bilhão para gastar em 24 horas, sem doar nem investir. O que compraria?","Tudo precisa caber dentro de um shopping."],
+["Você recebeu um país para governar. Quais seriam suas três primeiras decisões?","Uma delas precisa ser extremamente impopular."],
+["Se pudesse monopolizar legalmente qualquer produto do mundo, qual escolheria?","Você precisa garantir que as pessoas mais pobres ainda tenham acesso a ele."],
+["Você precisa começar uma civilização do zero e pode levar cinco profissionais. Quais escolheria?","Uma dessas pessoas se recusa a trabalhar na própria área."],
+["Se o dinheiro desaparecesse amanhã, qual habilidade sua garantiria sua sobrevivência?","Você precisa demonstrar seu valor em menos de uma hora."],
+["Você pode contratar qualquer pessoa da história como conselheiro pessoal. Quem seria?","Ela terá poder de veto sobre uma decisão sua por mês."],
+["Se pudesse tornar uma única coisa gratuita para toda a humanidade, o que seria?","Como você garantiria que essa coisa nunca acabasse?"],
+["Você tem R$ 100 e sete dias para transformá-los em R$ 10 mil. Qual é o plano?","Você não pode usar internet nem pedir dinheiro emprestado."],
+["O mundo precisa de uma nova moeda que não seja dinheiro. O que usaria?","Como impediria que os mais ricos acumulassem tudo?"],
+["Você precisa sobreviver a um apocalipse com os três objetos mais próximos. Quais são suas chances?","Um desses objetos precisa servir de moeda de troca."],
+["Você está preso em uma ilha e pode receber uma única entrega por mês. O que pediria primeiro?","A caixa não pode ser maior que uma mochila."],
+["Você tem um terreno vazio, dez pessoas e um ano para fundar uma comunidade. Por onde começa?","No terceiro mês, chegam mais cinquenta pessoas."],
+["Você tem que abrir um restaurante que serve apenas um prato. Qual seria?","O ingrediente principal dobra de preço toda sexta-feira."],
+["Você pode levar uma tecnologia moderna para a Idade Média. Qual escolheria?","Você precisa ensinar as pessoas a reproduzi-la com os recursos da época."]
+],
+[
+["Qual defeito seu poderia se tornar uma qualidade nas circunstâncias certas?","Conte uma situação em que isso realmente aconteceu."],
+["Se pudesse conversar com uma versão sua de outro universo, o que perguntaria primeiro?","Ela teve uma vida completamente diferente e parece mais feliz."],
+["Qual característica sua seria mais perigosa se você tivesse poder absoluto?","Quem você escolheria para te impedir de passar dos limites?"],
+["Se sua vida fosse um livro, qual seria o título do capítulo atual?","E qual título você gostaria de dar ao próximo?"],
+["Em que atividade você acredita ser melhor do que 99% da humanidade?","Você apostaria um mês de salário nisso?"],
+["Se as pessoas que te conhecem precisassem te definir em uma palavra, qual seria?","Qual palavra você gostaria que elas escolhessem?"],
+["Você gostaria de conviver com uma pessoa exatamente igual a você?","Qual seria o motivo da primeira briga?"],
+["Qual memória você escolheria reviver uma última vez, sem alterar nada?","Você poderia levar alguém para assistir. Quem seria?"],
+["Se pudesse receber uma resposta absolutamente verdadeira para uma única pergunta, o que perguntaria?","A resposta seria conhecida por todas as pessoas envolvidas."],
+["Se descobrisse que sua vida é uma simulação, sairia dela?","Você pode passar cinco minutos no mundo real antes de decidir."],
+["Qual versão antiga de você mais se surpreenderia com quem você é hoje?","O que ela teria dificuldade de entender?"],
+["Qual pequeno hábito de alguém faz você gostar imediatamente dessa pessoa?","E qual hábito provoca o efeito contrário?"],
+["Se você pudesse guardar apenas uma fotografia da sua vida, qual seria?","Ela precisa representar algo que dinheiro nenhum poderia comprar."],
+["Qual é uma coisa que você faria amanhã se tivesse certeza de que ninguém iria te julgar?","O que te impede de fazer isso hoje?"],
+["Se o seu eu de 80 anos aparecesse agora e dissesse que você está esquecendo algo importante, o que seria?","Qual atitude você poderia tomar ainda hoje?"]
+],
+[
+["Escolha um superpoder e invente um defeito proporcional à força dele.","Outra pessoa pode piorar o defeito. Você ainda aceita o poder?"],
+["Você pode se teletransportar para qualquer lugar, mas precisa deixar algo para trás. O que seria?","O preço aumenta a cada viagem."],
+["Você consegue ler pensamentos. Qual seria a primeira pessoa que escolheria ouvir?","Essa pessoa também passa a ouvir os seus pensamentos."],
+["Você se torna imortal. Como passaria os próximos mil anos?","A cada cem anos, precisa abandonar tudo e começar uma nova identidade."],
+["Você pode materializar qualquer objeto imaginado. Qual seria o primeiro?","O objeto desaparece assim que você dorme."],
+["Você consegue controlar o tempo por uma hora por dia. Como usaria esse poder?","Cada minuto alterado apaga um minuto aleatório da sua memória."],
+["Você pode aprender qualquer habilidade em cinco minutos. Qual escolheria?","Para aprender uma nova, precisa esquecer outra que já domina."],
+["Você consegue transformar qualquer mentira em realidade. Qual seria a primeira?","Você não controla as consequências indiretas."],
+["Você pode entrar nos sonhos de qualquer pessoa. De quem seria o primeiro sonho?","Enquanto estiver lá, essa pessoa poderá entrar nas suas memórias."],
+["Você consegue ressuscitar uma pessoa da história. Quem seria?","Ela vai morar com você durante um ano e depender financeiramente de você."],
+["Você recebe três desejos ilimitados. Quais seriam?","Outra pessoa escolhe o preço de cada desejo antes de você confirmar."],
+["Você pode ficar invisível quando quiser. Qual seria o primeiro uso desse poder?","Você fica completamente surdo enquanto está invisível."],
+["Você pode conversar com qualquer versão futura de si mesmo. Qual idade escolheria?","Cada conversa muda o futuro e apaga aquela versão."],
+["Você pode duplicar a si mesmo. Para que usaria seu clone?","Ele tem personalidade própria e exige metade de tudo que vocês ganharem."],
+["Você pode roubar uma habilidade de qualquer pessoa do mundo. Qual escolheria?","A pessoa perde essa habilidade para sempre e sabe que foi você."]
+]
+];
+const cards=data.flatMap((group,i)=>group.map(([q,t],j)=>({q,t,cat:i+1,id:i*15+j+1})));
+let category=0,deck=[],index=0,players=[],duration=15,remaining=15,interval=null,endTime=0,twisted=false;
+let favorites=new Set();
+try{favorites=new Set(JSON.parse(localStorage.getItem("ese_favoritas_v1")||"[]").filter(id=>cards.some(c=>c.id===id)))}catch{}
+function saveFav(){
+try{localStorage.setItem("ese_favoritas_v1",JSON.stringify([...favorites]))}catch{}
+$("favCount").textContent=favorites.size;
+$("favCount").hidden=!favorites.size;
+}
+function shuffle(arr){
+let a=[...arr];
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+function buildCategories(){
+$("categories").replaceChildren();
+categories.forEach((c,i)=>{
+let b=document.createElement("button");
+b.className="chip"+(i===category?" active":"");
+b.setAttribute("aria-pressed",i===category);
+b.innerHTML=`<span class="dot" style="--c:${c.color}"></span>${c.name}`;
+b.onclick=()=>{if(category!==i){category=i;newGame()}};
+$("categories").append(b);
+});
+}
+function newGame(first=false){
+const old=deck[index]?.id;
+deck=shuffle(cards.filter(c=>!category||c.cat===category));
+if(first){
+const pos=deck.findIndex(c=>c.id===1);
+[deck[0],deck[pos]]=[deck[pos],deck[0]];
+}else if(deck.length>1&&deck[0].id===old){[deck[0],deck[1]]=[deck[1],deck[0]]}
+index=0;buildCategories();render();
+}
+function updateHeart(){
+const on=favorites.has(deck[index].id);
+$("heart").classList.toggle("liked",on);
+$("heart").setAttribute("aria-pressed",on);
+$("heart").setAttribute("aria-label",on?"Remover dos favoritos":"Favoritar pergunta");
+saveFav();
+}
+function render(){
+resetTimer();
+let c=deck[index],cat=categories[c.cat];
+$("tag").textContent=cat.name;
+$("tag").style.setProperty("--tag",cat.color);
+$("question").textContent=c.q;
+$("cardid").textContent="#"+String(c.id).padStart(3,"0");
+$("turn").textContent=players.length?"Vez de "+players[index%players.length]:"Rodada "+String(index+1).padStart(2,"0");
+$("progress").textContent=`${index+1} de ${deck.length} perguntas`;
+$("back").disabled=index===0;
+$("nextLabel").textContent=index===deck.length-1?"Jogar de novo":"Próxima pergunta";
+twisted=false;$("twistText").hidden=true;$("twistLabel").textContent="Adicionar reviravolta";
+$("card").classList.remove("enter");
+void $("card").offsetWidth;$("card").classList.add("enter");
+updateHeart();
+}
+$("next").onclick=()=>{if(index===deck.length-1){newGame()}else{index++;render()}};
+$("back").onclick=()=>{if(index>0){index--;render()}};
+$("twist").onclick=()=>{
+twisted=!twisted;
+$("twistText").textContent=deck[index].t;
+$("twistText").hidden=!twisted;
+$("twistLabel").textContent=twisted?"Ocultar reviravolta":"Adicionar reviravolta";
+};
+$("heart").onclick=()=>{
+let id=deck[index].id;
+if(favorites.has(id))favorites.delete(id);else favorites.add(id);
+updateHeart();
+};
+function resetTimer(){
+clearInterval(interval);interval=null;remaining=duration;
+$("timer").classList.remove("running","finished");
+$("time").textContent=duration+"s";
+$("timertrack").hidden=true;$("timerMessage").hidden=true;
+$("timerfill").style.width="100%";
+}
+function pauseTimer(){
+if(!interval)return;
+remaining=Math.max(0,(endTime-Date.now())/1000);
+clearInterval(interval);interval=null;
+$("timer").classList.remove("running");
+$("timerMessage").hidden=false;$("timerMessage").textContent="Tempo pausado";
+}
+$("timer").onclick=()=>{
+if(interval){pauseTimer();return}
+if(remaining<=0)resetTimer();
+$("timertrack").hidden=false;$("timerMessage").hidden=true;
+$("timer").classList.add("running");endTime=Date.now()+remaining*1000;
+interval=setInterval(()=>{
+remaining=Math.max(0,(endTime-Date.now())/1000);
+$("time").textContent=Math.ceil(remaining)+"s";
+$("timerfill").style.width=(remaining/duration*100)+"%";
+if(remaining<=0){
+clearInterval(interval);interval=null;$("timer").classList.remove("running");
+$("timer").classList.add("finished");$("timerMessage").hidden=false;
+$("timerMessage").textContent="Tempo esgotado! Agora defenda sua resposta.";
+}
+},100);
+};
+function openModal(title,html){
+pauseTimer();$("modalTitle").textContent=title;
+$("modalBody").innerHTML=html;
+if(!$("modal").open)$("modal").showModal();
+}
+function closeModal(){$("modal").close()}
+$("close").onclick=closeModal;
+$("modal").addEventListener("click",e=>{if(e.target===$("modal")){
+const r=$("modal").getBoundingClientRect();
+if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();
+}});
+$("help").onclick=()=>openModal("Como jogar",`
+<p>São <strong>${cards.length} perguntas</strong> em seis categorias. Jogue sozinho, em dupla ou com a galera.</p>
+<ol>
+<li>Escolha uma categoria ou deixe em <strong>Tudo</strong> para misturar as cartas.</li>
+<li>Leia a pergunta em voz alta e justifique sua resposta.</li>
+<li>Para aumentar a pressão, toque no relógio e responda antes do tempo acabar.</li>
+<li>Depois de responder, revele a <strong>reviravolta</strong>. Você mantém sua escolha?</li>
+<li>Passe para a próxima pessoa. As perguntas não se repetem até o fim do baralho atual.</li>
+</ol>
+<p class="hint">Mudar de categoria embaralha uma nova partida. Use as setas do teclado para navegar e a tecla R para revelar a reviravolta.</p>`);
+function settings(){
+openModal("Configurar partida",`
+<label for="names">Quem vai jogar?</label>
+<input id="names" maxlength="350" placeholder="Tomáz, Lucas, Dani..." autocomplete="off">
+<div class="hint">Separe os nomes por vírgula. Deixe vazio para jogar livremente.</div>
+<label for="seconds">Tempo de resposta</label>
+<select id="seconds"><option value="5">5 segundos · No impulso</option><option value="10">10 segundos · Rápido</option><option value="15">15 segundos · Clássico</option><option value="30">30 segundos · Pensativo</option><option value="60">60 segundos · Debate</option></select>
+<button class="big next save" id="apply">Salvar configurações</button>`);
+$("names").value=players.join(", ");$("seconds").value=duration;
+$("apply").onclick=()=>{
+players=$("names").value.split(",").map(n=>n.trim()).filter(Boolean);
+duration=Number($("seconds").value);
+closeModal();render();
+};
+}
+$("settings").onclick=settings;$("players").onclick=settings;
+$("restart").onclick=()=>{
+openModal("Embaralhar novamente?",`<p>A partida atual será reiniciada. Suas favoritas e configurações serão mantidas.</p>
+<button class="big next save" id="confirmRestart">Começar nova partida</button>`);
+$("confirmRestart").onclick=()=>{closeModal();newGame()};
+};
+function showFavorites(){
+openModal("Minhas favoritas",favorites.size?`<div class="hint">Toque em uma pergunta para abri-la na partida atual.</div>`:`<p>Toque no coração de uma carta para guardar as perguntas que mais gostou.</p>`);
+for(let id of favorites){
+let c=cards.find(c=>c.id===id);
+if(!c)continue;
+let row=document.createElement("div");row.className="favrow";
+let q=document.createElement("button");q.className="favtext";q.textContent=c.q;
+q.onclick=()=>{
+let pos=deck.findIndex(card=>card.id===id);
+if(pos<0){category=0;newGame();pos=deck.findIndex(card=>card.id===id)}
+if(pos>index){[deck[index+1],deck[pos]]=[deck[pos],deck[index+1]];index++}
+else index=pos;
+closeModal();render();
+};
+let remove=document.createElement("button");remove.className="remove";remove.textContent="×";remove.setAttribute("aria-label","Remover pergunta");
+remove.onclick=()=>{favorites.delete(id);updateHeart();showFavorites()};
+row.append(q,remove);$("modalBody").append(row);
+}
+}
+$("favorites").onclick=showFavorites;
+document.addEventListener("keydown",e=>{
+if($("modal").open||e.altKey||e.ctrlKey||e.metaKey)return;
+if(e.key==="ArrowRight")$("next").click();
+if(e.key==="ArrowLeft")$("back").click();
+if(e.key.toLowerCase()==="r")$("twist").click();
+});
+newGame(true);
+</script>
+</body>
+</html>
